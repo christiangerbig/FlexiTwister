@@ -1378,7 +1378,7 @@ pf1_set_playfield_loop
 	move.l	(a1)+,d0
 	add.l	d1,d0			; bitplane offset
 	move.w	d0,LONGWORD_SIZE(a0)	; BPLxPTL
-	swap	d0
+	swap	d0			; high address
 	move.w	d0,(a0)			; BPLxPTH
 	addq.w	#QUADWORD_SIZE,a0
 	dbf	d7,pf1_set_playfield_loop
@@ -1391,7 +1391,7 @@ horiz_scroll_logo_start
 	tst.w	hsl_start_active(a3)
 	bne.s	horiz_scroll_logo_start_quit
 	move.w	hsl_start_x_angle(a3),d2
-	cmp.w	#sine_table_length2/2,d2 ; 180° ?
+	cmp.w	#sine_table_length2/2,d2 ; overflow ?
 	ble.s	horiz_scroll_logo_start_skip
 	move.w	#FALSE,hsl_start_active(a3)
 horiz_scroll_logo_start_quit
@@ -1400,8 +1400,8 @@ horiz_scroll_logo_start_quit
 horiz_scroll_logo_start_skip
 	lea	sine_table2(pc),a0
 	move.l	(a0,d2.w*4),d0		; cos(w)
-	MULUF.L hsl_start_x_radius*SHIRES_PIXEL_FACTOR*2*2,d0,d1 ; xr' = xr*cos(w)/2^16
-	swap	d0
+	MULUF.L hsl_start_x_radius*SHIRES_PIXEL_FACTOR*2*2,d0,d1 ; xr' = xr*cos(w)
+	swap	d0			; /2^16
 	add.w	#hsl_start_x_center*SHIRES_PIXEL_FACTOR*2,d0
 	move.w	d0,hslx_radius(a3)
 	addq.w	#hsl_start_x_angle_speed,d2
@@ -1414,7 +1414,7 @@ horiz_scroll_logo_stop
 	tst.w	hsl_stop_active(a3)
 	bne.s	horiz_scroll_logo_stop_quit
 	move.w	hsl_stop_x_angle(a3),d2
-	cmp.w	#sine_table_length2/4,d2 ; 90° ?
+	cmp.w	#sine_table_length2/4,d2 ; overflow ?
 	bgt.s   horiz_scroll_logo_stop_skip
 	moveq	#FALSE,d0
 	move.w	d0,hsl_stop_active(a3)
@@ -1424,8 +1424,8 @@ horiz_scroll_logo_stop
 horiz_scroll_logo_stop_skip
 	lea	sine_table2(pc),a0
 	move.l	(a0,d2.w*4),d0		; cos(w)
-	MULUF.L hsl_stop_x_radius*SHIRES_PIXEL_FACTOR*2*2,d0,d1 ; x' = xr*cos(w)/2^16
-	swap	d0
+	MULUF.L hsl_stop_x_radius*SHIRES_PIXEL_FACTOR*2*2,d0,d1 ; x' = xr*cos(w)
+	swap	d0			; /2^16
 	add.w	#hsl_stop_x_center*SHIRES_PIXEL_FACTOR*2,d0
 	move.w	d0,hslx_radius(a3)
 	sub.w	hsl_stop_x_angle_speed(a3),d2
@@ -1441,11 +1441,11 @@ horiz_scroll_logo
 	move.w	hsl_x_angle(a3),d1
 	lea	sine_table2(pc),a0
 	move.w	WORD_SIZE(a0,d1.w*4),d3	; sin(w)
-	muls.w	hslx_radius(a3),d3 ; x' = xrsin(w)/2^16
-	swap	d3
+	muls.w	hslx_radius(a3),d3	; x' = xr*sin(w)
+	swap	d3			; /2^16
 	add.w	#hsl_x_center*SHIRES_PIXEL_FACTOR,d3
 	addq.w	#hsl_x_angle_speed,d1
-	and.w	#sine_table_length2-1,d1 ; remove overflow 360°
+	and.w	#sine_table_length2-1,d1 ; remove overflow
 	move.w	d1,hsl_x_angle(a3)	
 	moveq	#lg_logo_y_position,d4
 	MOVEF.W lg_image_y_size,d5
@@ -1479,12 +1479,12 @@ bounce_effect
 	move.w	be_y_angle(a3),d1
 	move.w	d1,d0		
 	addq.w	#be_y_angle_speed,d0
-	and.w	#(sine_table_length2/2)-1,d0 ; remove overflow 180°
+	and.w	#(sine_table_length2/2)-1,d0 ; remove overflow
 	move.w	d0,be_y_angle(a3)
 	lea	sine_table2(pc),a0
 	move.l	(a0,d1.w*4),d0		; sin(w)
-	MULUF.L be_y_radius*2,d0,d1	; y' = (yr*sin(w))/2^15
-	swap	d0
+	MULUF.L be_y_radius*2,d0,d1	; y' = yr*sin(w)
+	swap	d0			; /2^16
 	move.w	d0,ssb_y_offset(a3)
 	add.w	#be_y_radius,d0		; y' + y radius
 	move.w	d0,hst_text_y_offset(a3)
@@ -1577,20 +1577,20 @@ tb_get_yz_coordinates
 	moveq	#(cl2_display_width-1)-1,d7 ; number of columns
 tb_get_yz_coordinates_loop1
 	move.l	(a0,d5.w*4),d0		; sin(w)
-	MULUF.L tb_y_angle_step_radius*2,d0,d1 ; y' = (yr*sin(w))/2^15
-	swap	d0
+	MULUF.L tb_y_angle_step_radius*2,d0,d1 ; y' = yr*sin(w)
+	swap	d0			; /2^16
 	add.w	a4,d0			; y' + y step center
 	move.w	d4,d2			; y angle
 	add.b	d0,d4			; next y angle
 	moveq	#tb_bars_number-1,d6
 tb_get_yz_coordinates_loop2
-	moveq	#-(sine_table_length1/4),d1 ; - 90°
+	moveq	#-(sine_table_length1/4),d1 ; cos angle
 	move.l	(a0,d2.w*4),d0		; sin(w)
-	add.w	d2,d1			; y angle - 90°
+	add.w	d2,d1			; y angle - cos angle
 	ext.w	d1
 	move.w	d1,(a1)+		; z vector
-	MULUF.L tb_y_radius*2,d0,d1	; y' = (yr*sin(w))/2^15
-	swap	d0
+	MULUF.L tb_y_radius*2,d0,d1	; y' = yr*sin(w)
+	swap	d0			; /2^16
 	add.w	a2,d0			; y' + y center
 	MULUF.W cl2_extension1_size/LONGWORD_SIZE,d0,d1 ; y offset in cl
 	move.w	d0,(a1)+		; y position
@@ -1606,19 +1606,19 @@ tb_get_yz_coordinates_loop2
 sp_get_stripes_y_coordinates
 	move.w	sp_stripes_y_angle(a3),d2
 	move.w	d2,d0
-	MOVEF.W (sine_table_length2/2)-1,d5 ; overflow 180°
+	MOVEF.W (sine_table_length2/2)-1,d5 ; overflow
 	add.w	sp_stripes_y_angle_speed(a3),d0
 	and.w	d5,d0			; remove overflow
 	move.w	d0,sp_stripes_y_angle(a3) 
-	;moveq	#sp_stripes_y_radius*2,d3
+;	moveq	#sp_stripes_y_radius*2,d3
 	moveq	#sp_stripes_y_center,d4
 	lea	sine_table2+((sine_table_length2/4)*LONGWORD_SIZE)(pc),a0
 	lea	sp_stripes_y_coordinates(pc),a1
 	MOVEF.W	(sp_stripes_number*sp_stripe_height)-1,d7 ; number of lines
 sp_get_stripes_y_coordinates_loop
 	move.l	(a0,d2.w*4),d0		; cos(w)
-	MULUF.L SP_stripes_y_radius*2,d0,d1 ; y' = (yr*cos(w))/2^15
-	swap	d0
+	MULUF.L SP_stripes_y_radius*2,d0,d1 ; y' = yr*cos(w)
+	swap	d0			; /2^16
 	add.w	d4,d0			; y' + y center
 	move.w	d0,(a1)+		; y position
 	addq.w	#sp_stripes_y_angle_step,d2
@@ -1809,7 +1809,7 @@ sp_make_pattern_skip
 hst_get_text_softscroll
 	moveq	#hst_text_char_x_size-1,d0
 	and.w	hst_chars_x_positions(pc),d0 ; x shift
-	ror.w	#4,d0			; adjust bits
+	ror.w	#4,d0			; adjust shift bits
 	move.w	d0,hst_text_softscroll(a3) 
 	rts
 
@@ -1935,7 +1935,7 @@ hst_horiz_scroll
 	moveq	#0,d0
 	move.w	hst_text_softscroll(a3),d0
 	or.w	#BC0F_SRCA|BC0F_DEST|ANBNC|ANBC|ABNC|ABC,d0 ; minterm D = A
-	swap	d0
+	swap	d0			; high word: BLTCON0, low word: BLTCON1
 	WAITBLIT
 	move.l	d0,BLTCON0-DMACONR(a6)
 	moveq	#-1,d0
@@ -1962,7 +1962,7 @@ bar_fader_in
 	move.w	bfi_fader_angle(a3),d2
 	move.w	d2,d0
 	ADDF.W	bfi_fader_angle_speed,d0
-	cmp.w	#sine_table_length1/2,d0 ; 180° ?
+	cmp.w	#sine_table_length1/2,d0 ; overflow ?
 	ble.s	bar_fader_in_skip
 	MOVEF.W sine_table_length1/2,d0
 bar_fader_in_skip
@@ -1970,16 +1970,16 @@ bar_fader_in_skip
 	MOVEF.W bf_colors_number*3,d6	; RGB counter
 	lea	sine_table1(pc),a0
 	move.l	(a0,d2.w*4),d0		; sin(w)
-	MULUF.L bfi_fader_radius*2,d0	; y' = (yr*sin(w))/2^15
-	swap	d0
+	MULUF.L bfi_fader_radius*2,d0	; y' = yr*sin(w)
+	swap	d0			; /2^16
 	ADDF.W	bfi_fader_center,d0
 	lea	bf_color_cache+(bf_color_table_offset*LONGWORD_SIZE)(pc),a0 ; color values buffer
 	lea	bfi_color_table+(bf_color_table_offset*LONGWORD_SIZE)(pc),a1 ; destination color values
 	move.w	d0,a5			; increment/decrement blue
 	swap	d0
-	clr.w	d0
+	clr.w	d0			; R80000
 	move.l	d0,a2			; increment/decrement red
-	lsr.l	#8,d0
+	lsr.l	#8,d0			; 00G800
 	move.l	d0,a4			; increment/decrement green
 	MOVEF.W bf_colors_number-1,d7
 	bsr	bf_rgb8_fader_loop
@@ -1999,7 +1999,7 @@ bar_fader_out
 	move.w	bfo_fader_angle(a3),d2
 	move.w	d2,d0
 	ADDF.W	bfo_fader_angle_speed,d0
-	cmp.w	#sine_table_length1/2,d0 ; 180° ?
+	cmp.w	#sine_table_length1/2,d0 ; overflow ?
 	ble.s	bar_fader_out_skip
 	MOVEF.W sine_table_length1/2,d0
 bar_fader_out_skip
@@ -2007,16 +2007,16 @@ bar_fader_out_skip
 	MOVEF.W bf_colors_number*3,d6	; RGB counter
 	lea	sine_table1(pc),a0
 	move.l	(a0,d2.w*4),d0		; sin(w)
-	MULUF.L bfo_fader_radius*2,d0	; y' = (yr*sin(w))/2^15
-	swap	d0
+	MULUF.L bfo_fader_radius*2,d0	; y' = yr*sin(w)
+	swap	d0			; /2^16
 	ADDF.W	bfo_fader_center,d0
 	lea	bf_color_cache+(bf_color_table_offset*LONGWORD_SIZE)(pc),a0 ; color values buffer
 	lea	bfo_color_table+(bf_color_table_offset*LONGWORD_SIZE)(pc),a1 ; destination color values
 	move.w	d0,a5			; increment/decrement blue
 	swap	d0
-	clr.w	d0
+	clr.w	d0			; R80000
 	move.l	d0,a2			; increment/decrement red
-	lsr.l	#8,d0
+	lsr.l	#8,d0			; 00G800
 	move.l	d0,a4			; increment/decrement green
 	MOVEF.W bf_colors_number-1,d7
 	bsr	bf_rgb8_fader_loop
@@ -2076,7 +2076,7 @@ scroll_logo_bottom_in
 	tst.w	slbi_active(a3)
 	bne.s	scroll_logo_bottom_in_quit
 	move.w	slbi_y_angle(a3),d2
-	cmp.w	#sine_table_length1/4,d2 ; 90° ?
+	cmp.w	#sine_table_length1/4,d2 ; overflow ?
 	ble.s	scroll_logo_bottom_in_skip
 	move.w	#FALSE,slbi_active(a3)
 	clr.w	logo_active(a3)
@@ -2085,8 +2085,8 @@ scroll_logo_bottom_in
 scroll_logo_bottom_in_skip
 	lea	sine_table1,a0
 	move.l	(a0,d2.w*4),d0		; sin(w)
-	MULUF.L slb_y_radius*2,d0	; y' = yr*cos(w)/2^16
-	swap	d0
+	MULUF.L slb_y_radius*2,d0	; y' = yr*cos(w)
+	swap	d0			; /2^16
 	add.w	#slb_y_center,d0
 	MOVEF.W lg_logo_y_position,d5
 	add.w	d0,d5			; vertical centering
@@ -2104,7 +2104,7 @@ scroll_logo_bottom_out
 	tst.w	slbo_active(a3)
 	bne.s	scroll_logo_bottom_out_quit
 	move.w	slbo_y_angle(a3),d2
-	cmp.w	#sine_table_length1/2,d2 ; 180° ?
+	cmp.w	#sine_table_length1/2,d2 ; overflow ?
 	ble.s	scroll_logo_bottom_out_skip
 	move.w	#FALSE,slbo_active(a3)
 	bra.s	scroll_logo_bottom_out_quit
@@ -2112,8 +2112,8 @@ scroll_logo_bottom_out
 scroll_logo_bottom_out_skip
 	lea	sine_table1,a0
 	move.l	(a0,d2.w*4),d0		; sin(w)
-	MULUF.L slb_y_radius*2,d0	; y' = yr*cos(w)/2^16
-	swap	d0
+	MULUF.L slb_y_radius*2,d0	; y' = yr*cos(w)
+	swap	d0			; /2^16
 	add.w	#slb_y_center,d0
 	MOVEF.W lg_logo_y_position,d5
 	add.w	d0,d5			; vertical centering
@@ -2303,7 +2303,7 @@ rgb8_colors_fader_cross
 	move.w	cfc_rgb8_fader_angle(a3),d2
 	move.w	d2,d0
 	ADDF.W	cfc_rgb8_fader_angle_speed,d0
-	cmp.w	#sine_table_length1/2,d0 ; 180° ?
+	cmp.w	#sine_table_length1/2,d0 ; overflow ?
 	ble.s	rgb8_colors_fader_cross_skip
 	MOVEF.W sine_table_length1/2,d0
 rgb8_colors_fader_cross_skip
@@ -2311,8 +2311,8 @@ rgb8_colors_fader_cross_skip
 	MOVEF.W cfc_rgb8_colors_number*3,d6 ; RGB counter
 	lea	sine_table1(pc),a0
 	move.l	(a0,d2.w*4),d0		; sin(w)
-	MULUF.L cfc_rgb8_fader_radius*2,d0 ; y' = (yr*sin(w))/2^15
-	swap	d0
+	MULUF.L cfc_rgb8_fader_radius*2,d0 ; y' = yr*sin(w)
+	swap	d0			; /2^16
 	ADDF.W	cfc_rgb8_fader_center,d0
 	lea	pf1_rgb8_color_table+(1+(((color_values_number1*segments_number1)+hst_color_gradient_y_pos)*2))*LONGWORD_SIZE(pc),a0 ; color values buffer
 	lea	cfc_rgb8_color_table(pc),a1 ; destination color values
@@ -2321,9 +2321,9 @@ rgb8_colors_fader_cross_skip
 	lea	(a1,d1.w*8),a1
 	move.w	d0,a5			; increment/decrement blue
 	swap	d0
-	clr.w	d0
+	clr.w	d0			; R80000
 	move.l	d0,a2			; increment/decrement red
-	lsr.l	#8,d0
+	lsr.l	#8,d0			; 00G800
 	move.l	d0,a4			; increment/decrement green
 	MOVEF.W cfc_rgb8_colors_number-1,d7
 	bsr	cfc_rgb8_fader_loop
