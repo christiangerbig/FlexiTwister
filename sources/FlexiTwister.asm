@@ -1975,15 +1975,9 @@ bar_fader_in_skip
 	ADDF.W	bfi_fader_center,d0
 	lea	bf_color_cache+(bf_color_table_offset*LONGWORD_SIZE)(pc),a0 ; color values buffer
 	lea	bfi_color_table+(bf_color_table_offset*LONGWORD_SIZE)(pc),a1 ; destination color values
-	move.w	d0,a5			; increment/decrement blue
-	swap	d0
-	clr.w	d0			; R80000
-	move.l	d0,a2			; increment/decrement red
-	lsr.l	#8,d0			; 00G800
-	move.l	d0,a4			; increment/decrement green
 	MOVEF.W bf_colors_number-1,d7
-	bsr	bf_rgb8_fader_loop
-	move.w	d6,bf_colors_counter(a3) ; fading-in finished ?
+	bsr	bf_rgb8_fader
+	move.w	d0,bf_colors_counter(a3) ; fader finished ?
 	bne.s	bar_fader_in_quit
 	move.w	#FALSE,bfi_active(a3)
 bar_fader_in_quit
@@ -2012,15 +2006,9 @@ bar_fader_out_skip
 	ADDF.W	bfo_fader_center,d0
 	lea	bf_color_cache+(bf_color_table_offset*LONGWORD_SIZE)(pc),a0 ; color values buffer
 	lea	bfo_color_table+(bf_color_table_offset*LONGWORD_SIZE)(pc),a1 ; destination color values
-	move.w	d0,a5			; increment/decrement blue
-	swap	d0
-	clr.w	d0			; R80000
-	move.l	d0,a2			; increment/decrement red
-	lsr.l	#8,d0			; 00G800
-	move.l	d0,a4			; increment/decrement green
 	MOVEF.W bf_colors_number-1,d7
-	bsr	bf_rgb8_fader_loop
-	move.w	d6,bf_colors_counter(a3) ; fading-out finished ?
+	bsr	bf_rgb8_fader
+	move.w	d0,bf_colors_counter(a3) ; fader finished ?
 	bne.s	bar_fader_out_quit
 	move.w	#FALSE,bfo_active(a3)
 bar_fader_out_quit
@@ -2319,15 +2307,9 @@ rgb8_colors_fader_cross_skip
 	move.w	cfc_rgb8_color_table_start(a3),d1
 	MULUF.W 8,d1			; offset in color table
 	lea	(a1,d1.w*8),a1
-	move.w	d0,a5			; increment/decrement blue
-	swap	d0
-	clr.w	d0			; R80000
-	move.l	d0,a2			; increment/decrement red
-	lsr.l	#8,d0			; 00G800
-	move.l	d0,a4			; increment/decrement green
 	MOVEF.W cfc_rgb8_colors_number-1,d7
-	bsr	cfc_rgb8_fader_loop
-	move.w	d6,cfc_rgb8_colors_counter(a3) ; cross-fading finished ?
+	bsr	cfc_rgb8_fader
+	move.w	d0,cfc_rgb8_colors_counter(a3) ; fader finished ?
 	bne.s	rgb8_colors_fader_cross_quit
 	move.w	#FALSE,cfc_rgb8_active(a3)
 rgb8_colors_fader_cross_quit
@@ -2394,7 +2376,7 @@ cfc_rgb8_copy_color_table_loop
 	ENDC
 cfc_rgb8_copy_color_table_skip
 	dbf	d7,cfc_rgb8_copy_color_table_loop
-	tst.w	cfc_rgb8_colors_counter(a3) ; cross-fading finished ?
+	tst.w	cfc_rgb8_colors_counter(a3) ; cross-fader finished ?
 	bne.s	cfc_rgb8_copy_color_table_quit
 	move.w	#FALSE,cfc_rgb8_copy_colors_active(a3)
 	move.w	#cfc_rgb8_fader_delay,cfc_rgb8_fader_counter(a3)
