@@ -1793,9 +1793,9 @@ sp_make_pattern
 	moveq	#ssb_bar_height-1,d7
 sp_make_pattern_loop
 	move.w	(a0)+,d0		; color offset
-	move.w	(a1,d0.w*4),(a2)	; color high
+	move.w	(a1,d0.w*4),(a2)	; colour high
 	addq.w	#QUADWORD_SIZE,a1	; next color value
-	move.w	WORD_SIZE-QUADWORD_SIZE(a1,d0.w*4),cl1_COLOR00_low1-cl1_COLOR00_high1(a2) ; color low
+	move.w	WORD_SIZE-QUADWORD_SIZE(a1,d0.w*4),cl1_COLOR00_low1-cl1_COLOR00_high1(a2) ; colour low
 	addq.w	#QUADWORD_SIZE,a2	; next line
 	add.b	d5,d4			; increment color registers counter
 	bne.s	sp_make_pattern_skip
@@ -2035,20 +2035,20 @@ bf_convert_colors_loop
 	move.l	(a0)+,d0		; RGB8 bright stripes
 	move.l	d0,d2		
 	RGB8_TO_RGB4_HIGH d0,d1,d5
-	move.w	d0,(a2)+		; color high
+	move.w	d0,(a2)+		; colour high
 	RGB8_TO_RGB4_LOW d2,d1,d5
-	move.w	d2,(a2)+		; color low
+	move.w	d2,(a2)+		; colour low
 	move.l	(a1)+,d3		; RGB8 dark stripes
 	move.l	d3,d4		
 	RGB8_TO_RGB4_HIGH d3,d1,d5
-	move.w	d3,(a2)+		; color high
+	move.w	d3,(a2)+		; colour high
 	RGB8_TO_RGB4_LOW d4,d1,d5
-	move.w	d4,(a2)+		; color low
+	move.w	d4,(a2)+		; colour low
 ; 2nd part of bar backwards
-	move.w	d4,-(a4)		; color low
-	move.w	d3,-(a4)		; color high
-	move.w	d2,-(a4)		; color low
-	move.w	d0,-(a4)		; color high
+	move.w	d4,-(a4)		; colour low
+	move.w	d3,-(a4)		; colour high
+	move.w	d2,-(a4)		; colour low
+	move.w	d0,-(a4)		; colour high
 	dbf	d7,bf_convert_colors_loop
 	tst.w	bf_colors_counter(a3)	; converting finished ?
 	bne.s	bf_convert_colors_quit
@@ -2345,22 +2345,22 @@ cfc_rgb8_copy_color_table_loop
 	move.l	(a0)+,d0		; RGB8
 	move.l	d0,d2	
 	RGB8_TO_RGB4_HIGH d0,d1,d3
-	move.w	d0,(a1)			; color high
+	move.w	d0,(a1)			; colour high
 	IFNE cl1_size1
-		move.w	d0,(a2)		; color high
+		move.w	d0,(a2)		; colour high
 	ENDC
 	IFNE cl1_size2
-		move.w	d0,(a4)		; color high
+		move.w	d0,(a4)		; colour high
 	ENDC
 	RGB8_TO_RGB4_LOW d2,d1,d3
-	move.w	d2,cl1_COLOR00_low6-cl1_COLOR00_high6(a1) ; color low
+	move.w	d2,cl1_COLOR00_low6-cl1_COLOR00_high6(a1) ; colour low
 	addq.w	#QUADWORD_SIZE,a1	; next color register
 	IFNE cl1_size1
-		move.w	d2,cl1_COLOR00_low6-cl1_COLOR00_high6(a2) ; color low
+		move.w	d2,cl1_COLOR00_low6-cl1_COLOR00_high6(a2) ; colour low
 		addq.w	#QUADWORD_SIZE,a2 ; next color register
 	ENDC
 	IFNE cl1_size2
-		move.w	d2,cl1_COLOR00_low6-cl1_COLOR00_high6(a4) ; color low
+		move.w	d2,cl1_COLOR00_low6-cl1_COLOR00_high6(a4) ; colour low
 		addq.w	#QUADWORD_SIZE,a4 ; next color register
 	ENDC
 	addq.b	#2,d4			; increment color registers counter
